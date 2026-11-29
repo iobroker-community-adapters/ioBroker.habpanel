@@ -38,77 +38,91 @@
             scope.$on('$destroy', handler);
         }
 
-        function loadItems() {
+        // Items are loaded lazily: only the ids requested by widgets are fetched
+        // (object + state), instead of all objects and states of the whole system.
+        var pendingIds = [];
+        var fetching = false;
+        var flushScheduled = false;
+
+        function queueItems(ids) {
+            ids.forEach(function (id) {
+                if (pendingIds.indexOf(id) === -1) pendingIds.push(id);
+            });
+            if (!flushScheduled) {
+                flushScheduled = true;
+                $timeout(flushItems, 0);
+            }
+        }
+
+        function flushItems() {
+            flushScheduled = false;
+            // servConn.getStates must not run concurrently (it would fall back to an empty id list)
+            if (fetching || !pendingIds.length) return;
+            var ids = pendingIds;
+            pendingIds = [];
+            fetching = true;
             connect().then(function () {
-                if (!$rootScope.items) {
-                    servConn.getObjects(false, function (err, items) {
-                        servConn.getStates(null, function (err, valueItems) {
-                            var count = 0;
-                            for (var id in items) {
-                                Object.assign(items[id], valueItems[id]);
-                                valueItems[id] = valueItems[id] || {};
-                                items[id].label = id;
-                                items[id].name = id;
-                                items[id].state = (valueItems[id].val !== null && valueItems[id].val !== undefined) ? valueItems[id].val.toString() : '';
-                                count++;
-                            }
-                            console.log('Received ' + count + ' states.');
-                            $rootScope.items = items;
-                            $rootScope.$emit('iobroker-update');
+                return $q.all(ids.map(getObject));
+            }).then(function (objects) {
+                servConn.getStates(ids, function (err, valueItems) {
+                    $rootScope.$evalAsync(function () {
+                        valueItems = valueItems || {};
+                        ids.forEach(function (id, i) {
+                            var item = $rootScope.items[id];
+                            var value = valueItems[id] || {};
+                            Object.assign(item, objects[i], value);
+                            item.label = id;
+                            item.name = id;
+                            item.state = (value.val !== null && value.val !== undefined) ? value.val.toString() : '';
                         });
-                    });
-                } else {
-                    $rootScope.$emit('iobroker-update');
-                    let items = $rootScope.items;
-                    servConn.getStates(null, function (err, valueItems) {
-                        var count = 0;
-                        for (var id in items) {
-                            Object.assign(items[id], valueItems[id]);
-                            valueItems[id] = valueItems[id] || {};
-                            items[id].label = id;
-                            items[id].name = id;
-                            items[id].state = (valueItems[id].val !== null && valueItems[id].val !== undefined) ? valueItems[id].val.toString() : '';
-                            count++;
-                        }
-                        console.log('Received ' + count + ' states.');
-                        $rootScope.items = items;
+                        fetching = false;
                         $rootScope.$emit('iobroker-update');
+                        flushItems();
                     });
-                }
+                });
             });
         }
 
-        function getItem(name) {
-            if (name && subscribes.indexOf(name) === -1) {
-                subscribes.push(name);
-                servConn.subscribe(name);
-            }
+        function loadItems() {
+            $rootScope.items = $rootScope.items || {};
+            $rootScope.$emit('iobroker-update');
+            queueItems(Object.keys($rootScope.items));
+        }
 
-            return $rootScope.items ? $rootScope.items[name] || {state: ''} : {state: ''};
+        function getItem(name) {
+            if (!name) return {state: ''};
+            $rootScope.items = $rootScope.items || {};
+            var item = $rootScope.items[name];
+            if (!item) {
+                item = $rootScope.items[name] = {name: name, label: name, state: ''};
+                connect().then(function () {
+                    servConn.subscribe(name);
+                });
+                queueItems([name]);
+            }
+            return item;
         }
 
         function getItems() {
             return $rootScope.items;
         }
 
-        function getObject(id) {
-            var deferred = $q.defer();
+        var objectCache = {};
 
-            if ($rootScope.objects) {
-                deferred.resolve($rootScope.objects[id]);
-            } else {
+        function getObject(id) {
+            if (!id) return $q.resolve(undefined);
+            if (!objectCache[id]) {
+                var deferred = $q.defer();
+                objectCache[id] = deferred.promise;
                 connect().then(function () {
-                    servConn.getObjects(false, function (err, data) {
-                        if (err) {
-                            $rootScope.objects = {};
-                        } else {
-                            $rootScope.objects = data;
-                        }
-                        deferred.resolve($rootScope.objects[id]);
+                    servConn.getObject(id, false, function (err, obj) {
+                        $rootScope.$evalAsync(function () {
+                            deferred.resolve(err ? undefined : obj || undefined);
+                        });
                     });
                 });
             }
-            return deferred.promise;
+            return objectCache[id];
         }
         
         function getObjects() {
