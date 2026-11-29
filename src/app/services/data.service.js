@@ -33,9 +33,26 @@
 
         ////////////////
 
+        var emitScheduled = false;
+
+        function scheduleUpdate() {
+            if (emitScheduled) return;
+            emitScheduled = true;
+            $timeout(function () {
+                emitScheduled = false;
+                $rootScope.$emit('iobroker-update');
+            }, 0);
+        }
+
         function onUpdate(scope, name, callback) {
             var handler = $rootScope.$on('iobroker-update', callback);
             scope.$on('$destroy', handler);
+            // Widgets that only listen for updates (e.g. dummy) would otherwise never request their item
+            // and stay empty, because items are loaded lazily.
+            if (name) {
+                getItem(name);
+                scheduleUpdate();
+            }
         }
 
         // Items are loaded lazily: only the ids requested by widgets are fetched
