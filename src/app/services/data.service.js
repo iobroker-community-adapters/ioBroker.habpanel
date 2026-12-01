@@ -97,6 +97,8 @@
                         flushItems();
                     });
                 });
+            }).catch(function () {
+                fetching = false;
             });
         }
 
