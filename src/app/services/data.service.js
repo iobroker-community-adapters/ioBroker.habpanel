@@ -81,7 +81,15 @@
             connect().then(function () {
                 return $q.all(ids.map(getObject));
             }).then(function (objects) {
+                // servConn.getStates never calls back when the connection is down (_checkConnection)
+                var timeout = $timeout(function () {
+                    timeout = null;
+                    fetching = false;
+                    queueItems(ids);
+                }, 10000);
                 servConn.getStates(ids, function (err, valueItems) {
+                    if (!timeout) return; // already timed out and requeued
+                    $timeout.cancel(timeout);
                     $rootScope.$evalAsync(function () {
                         valueItems = valueItems || {};
                         ids.forEach(function (id, i) {
@@ -99,6 +107,7 @@
                 });
             }).catch(function () {
                 fetching = false;
+                queueItems(ids);
             });
         }
 
@@ -136,6 +145,7 @@
                 connect().then(function () {
                     servConn.getObject(id, false, function (err, obj) {
                         $rootScope.$evalAsync(function () {
+                            if (err) delete objectCache[id];
                             deferred.resolve(err ? undefined : obj || undefined);
                         });
                     });
