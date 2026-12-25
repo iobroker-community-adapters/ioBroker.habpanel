@@ -115,7 +115,7 @@ class HabpanelAPI {
      */
     private loadWidgetsList(url: string, topics: CommunityTopic[], res: ServerResponse, page: number): void {
         this.adapter.log.info(`habpanel web extension - Load Topics From: ${url}/`);
-        this.readBody(url, data => {
+        this.readBody(url, res, data => {
             const parsed = JSON.parse(data) as CommunityTopicList;
             topics.push(...parsed.topic_list.topics);
             if (parsed.topic_list.more_topics_url) {
@@ -143,7 +143,7 @@ class HabpanelAPI {
      */
     private loadWidgetData(url: string, res: ServerResponse): void {
         this.adapter.log.info(`habpanel web extension - Load Widget Info From: ${url}/`);
-        this.readBody(url, data => {
+        this.readBody(url, res, data => {
             const topic = JSON.parse(data) as CommunityTopicDetails;
             const post = topic.post_stream.posts[0];
             const item: GalleryItem = {
@@ -211,20 +211,33 @@ class HabpanelAPI {
     }
 
     /**
-     * Load a URL and return the whole body
+     * Load a URL and process the whole body. If that fails, the browser gets the error.
+     * An error that is not caught here would stop the whole web adapter.
      *
      * @param url URL to load
-     * @param callback is called with the body
+     * @param res response for the browser
+     * @param callback is called with the body. It may throw, e.g. if the body is not the expected JSON
      */
-    private readBody(url: string, callback: (data: string) => void): void {
+    private readBody(url: string, res: ServerResponse, callback: (data: string) => void): void {
+        const onError = (e: unknown): void => {
+            const message = `Cannot load ${url}: ${e instanceof Error ? e.message : String(e)}`;
+            this.adapter.log.error(`habpanel web extension - ${message}`);
+            res.statusCode = 502;
+            res.end(JSON.stringify({ error: { message } }), 'utf8');
+        };
         let data = '';
         get(url, response => {
             response.on('data', chunk => (data += chunk));
+            response.on('error', onError);
             response.on('end', () => {
                 this.adapter.log.debug(`HapanelAPI - Send Data "${data}"`);
-                callback(data);
+                try {
+                    callback(data);
+                } catch (e) {
+                    onError(e);
+                }
             });
-        });
+        }).on('error', onError);
     }
 }
 

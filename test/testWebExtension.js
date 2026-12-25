@@ -37,6 +37,8 @@ const ANSWERS = {
             },
         },
     },
+    // e.g. an error page instead of the JSON
+    'https://community.openhab.org/t/43.json': { text: '<html>Too many requests</html>' },
     'https://cdn.example.com/a.json': { headers: { 'content-disposition': 'attachment; filename="[clock.widget.json]"' } },
     'https://example.com/other.json': { headers: {} },
 };
@@ -52,9 +54,9 @@ function fakeGet(url, callback) {
         const response = new EventEmitter();
         response.headers = answer.headers || {};
         callback(response);
-        if (answer.body) {
+        const text = answer.text || (answer.body && JSON.stringify(answer.body));
+        if (text) {
             // the body arrives in several chunks
-            const text = JSON.stringify(answer.body);
             response.emit('data', text.substring(0, 20));
             response.emit('data', text.substring(20));
         }
@@ -130,5 +132,17 @@ describe('Web extension', () => {
         });
         assert.equal(errors.length, 1);
         assert.ok(errors[0].includes('offline'));
+    });
+
+    it('answers with an error if the community is offline', async () => {
+        const { statusCode, body } = await request('/gallery/community/widgets/1');
+        assert.equal(statusCode, 502);
+        assert.ok(body.error.message.includes('offline'));
+    });
+
+    it('answers with an error if the community does not send JSON', async () => {
+        const { statusCode, body } = await request('/gallery/community/widgets/43');
+        assert.equal(statusCode, 502);
+        assert.ok(body.error.message.includes('https://community.openhab.org/t/43.json'));
     });
 });
