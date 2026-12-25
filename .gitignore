@@ -2,5 +2,6 @@
 node_modules
 bower_components
 www
+build
 #ignore .commitinfo created by ioBroker release script
 .commitinfo
