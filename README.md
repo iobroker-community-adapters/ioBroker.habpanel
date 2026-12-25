@@ -48,7 +48,7 @@ It notably features an embedded dashboard designer allowing to build interfaces 
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-### **WORK IN PROGRESS**
+### 1.0.1 (2026-12-25)
 - (iseeberg79) Items and states are loaded lazily instead of all objects and states on every start
 - (@GermanBluefox) The web adapter does not stop anymore if the widget gallery of the openHAB community cannot be loaded
 - (@GermanBluefox) Dates and numbers are shown in the language of ioBroker
@@ -71,9 +71,6 @@ It notably features an embedded dashboard designer allowing to build interfaces 
 
 ### 0.4.1 (2020-02-10)
 * (Apollon77) compatibility to web 3.0
-
-### 0.3.5 (2019-04-15)
-* (yaming116) bugfix i18n
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
