@@ -60,6 +60,8 @@
         var pendingIds = [];
         var fetching = false;
         var flushScheduled = false;
+        // An answer that is lost with the connection never comes: do not wait longer than this
+        var requestTimeout = 10000;
 
         function queueItems(ids) {
             ids.forEach(function (id) {
@@ -85,8 +87,10 @@
                 var timeout = $timeout(function () {
                     timeout = null;
                     fetching = false;
+                    // conn.js still counts the lost request and would send all next ones with an empty id list
+                    servConn.gettingStates = 0;
                     queueItems(ids);
-                }, 10000);
+                }, requestTimeout);
                 servConn.getStates(ids, function (err, valueItems) {
                     if (!timeout) return; // already timed out and requeued
                     $timeout.cancel(timeout);
@@ -143,7 +147,15 @@
                 var deferred = $q.defer();
                 objectCache[id] = deferred.promise;
                 connect().then(function () {
+                    // Go on without the object if there is no answer, and request it again the next time
+                    var timeout = $timeout(function () {
+                        timeout = null;
+                        delete objectCache[id];
+                        deferred.resolve(undefined);
+                    }, requestTimeout, false);
                     servConn.getObject(id, false, function (err, obj) {
+                        if (!timeout) return; // already timed out
+                        $timeout.cancel(timeout);
                         $rootScope.$evalAsync(function () {
                             if (err) delete objectCache[id];
                             deferred.resolve(err ? undefined : obj || undefined);
