@@ -142,6 +142,7 @@ function buildWww(): void {
     copyFiles(['src/app/**/*.*', '!src/app/**/*.scss', '!src/app/**/openhab.service.js'], 'www/app');
     copyFiles(['src/assets/**/*.*', '!src/assets/**/*.scss'], 'www/assets');
     copyFiles(['src/fonts/**/*.*'], 'www/fonts');
+    copyFiles(['src/vendor/i18n/*.js'], 'www/vendor/i18n');
     copyFiles(['src/*.*'], 'www');
 }
 

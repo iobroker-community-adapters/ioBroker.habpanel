@@ -11,11 +11,11 @@
         .value('OH2ServiceConfiguration', {})
         .service('OH2StorageService', OH2StorageService);
 
-    IOBService.$inject = ['$rootScope', '$http', '$q', '$timeout', '$interval', '$filter', '$location', 'SpeechService', '$translate'];
+    IOBService.$inject = ['$rootScope', '$http', '$q', '$timeout', '$interval', '$filter', '$location', 'SpeechService', 'tmhDynamicLocale', '$translate'];
     var connectPromise = null;
     var connecting = false;
 
-    function IOBService($rootScope, $http, $q, $timeout, $interval, $filter, $location, SpeechService, $translate) {
+    function IOBService($rootScope, $http, $q, $timeout, $interval, $filter, $location, SpeechService, tmhDynamicLocale, $translate) {
         this.getItem = getItem;
         this.getItems = getItems;
         this.getObjects = getObjects;
@@ -207,7 +207,7 @@
 
                         /* consider the region only for selected common exceptions where the date/number formats
                         are significantly different than the language's default.
-                        If more are needed change the gulpfile.js too and run the 'vendor-angular-i18n' gulp task */
+                        If more are needed, add their files to src/vendor/i18n too */
                         if (['es-ar', 'de-at', 'en-au', 'fr-be', 'es-bo', 'pt-br', 'en-ca',
                             'fr-ca', 'fr-ch', 'es-co', 'en-gb', 'en-hk', 'zh-hk', 'en-ie',
                             'en-in', 'fr-lu', 'es-mx', 'en-nz', 'en-sg', 'zh-sg',
@@ -220,6 +220,7 @@
                             $translate.use(language);
                         }
                         console.log('Setting locale to: ' + locale);
+                        tmhDynamicLocale.set(locale.toLowerCase());
                         deferred.resolve(locale);
                     });
                 });
