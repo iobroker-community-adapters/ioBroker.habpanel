@@ -240,7 +240,7 @@ var servConn = {
                 transports:                     connOptions.socketForceWebSockets ? ['websocket'] : undefined
             });
 
-            this._socket.on('connect', function () {
+            var onConnect = function () {
                 if (that._disconnectedSince) {
                     var offlineTime = (new Date()).getTime() - that._disconnectedSince;
                     console.log('was offline for ' + (offlineTime / 1000) + 's');
@@ -286,7 +286,9 @@ var servConn = {
                         }
                     });
                 }, 50);
-            });
+            };
+
+            this._socket.on('connect', onConnect);
 
             this._socket.on('reauthenticate', function (err) {
                 if (that._connCallbacks.onConnChange) {
@@ -338,16 +340,10 @@ var servConn = {
                 that.reconnect(connOptions);
             });
 
-            // after reconnect the "connect" event will be called
+            // The client of ioBroker (@iobroker/ws) reports only "reconnect" after an interruption and no "connect".
+            // socket.io reports "connect" too: then the connection is already restored here
             this._socket.on('reconnect', function () {
-                var offlineTime = (new Date()).getTime() - that._disconnectedSince;
-                console.log('was offline for ' + (offlineTime / 1000) + 's');
-
-                // reload whole page if no connection longer than one minute
-                if (that._reloadInterval && offlineTime > that._reloadInterval * 1000) {
-                    that.reload();
-                }
-                // anyway "on connect" is called
+                if (that._disconnectedSince) onConnect();
             });
 
             this._socket.on('objectChange', function (id, obj) {

@@ -29,6 +29,7 @@
 
         var locale = null;
         var timeout;
+        var wasConnected = false;
         var subscribes = [];
 
         ////////////////
@@ -321,6 +322,12 @@
                         if (isConnected) {
                             console.log('connected');
                             $rootScope.reconnecting = false;
+                            // The server has lost the subscriptions, and the values could have changed meanwhile
+                            if (wasConnected && $rootScope.items) {
+                                servConn.subscribe(Object.keys($rootScope.items));
+                                loadItems();
+                            }
+                            wasConnected = true;
                         } else {
                             console.log('disconnected');
                             $rootScope.reconnecting = true;
