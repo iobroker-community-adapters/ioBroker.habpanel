@@ -1,0 +1,11 @@
+// Compiles only the web extension: src/lib/*.ts => build/lib/*.js
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "noEmit": false,
+        "noEmitOnError": true,
+        "rootDir": "./src",
+        "outDir": "./build"
+    },
+    "include": ["src/lib/**/*.ts"]
+}

@@ -180,7 +180,7 @@
     },
     "onlyWWW": true,
     "nogit": true,
-    "webExtension": "lib/habpanelapi.js",
+    "webExtension": "build/lib/habpanelapi.js",
     "adminUI": {
       "config": "none"
     }
