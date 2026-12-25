@@ -48,6 +48,9 @@ It notably features an embedded dashboard designer allowing to build interfaces 
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### **WORK IN PROGRESS**
+- (iseeberg79) Items and states are loaded lazily instead of all objects and states on every start
+
 ### 1.0.0 (2026-09-25)
 - (nowrap) Chart series are no longer truncated to 500 values (#149)
 - (nowrap) getHistory no longer invokes its callback twice on a late answer
