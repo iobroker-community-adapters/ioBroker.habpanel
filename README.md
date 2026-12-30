@@ -44,6 +44,9 @@ It notably features an embedded dashboard designer allowing to build interfaces 
 ![](doc/images/habpanel_screenshot6.png)
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+- (copilot) Adapter requires node.js >= 22.22.2 now
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
