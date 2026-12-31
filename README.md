@@ -78,7 +78,7 @@ It notably features an embedded dashboard designer allowing to build interfaces 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
 ## License
-Copyright (c) 2024-2026 iobroker-community-adapters <iobroker-community-adapters@gmx.de>
+Copyright (c) 2024-2027 iobroker-community-adapters <iobroker-community-adapters@gmx.de>
 Copyright 2017-2022 bluefox <dogafox@gmail.com>
 
 Eclipse Public License
